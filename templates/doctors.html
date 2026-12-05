@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Doctors Management</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+        }
+
+        .subtitle {
+            color: #64748b;
+        }
+
+        .back-link {
+            text-decoration: none;
+            color: white;
+            background: #334155;
+            padding: 11px 18px;
+            border-radius: 8px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            border-radius: 7px;
+            padding: 10px 15px;
+            font-weight: bold;
+        }
+
+        .submit-btn {
+            margin-top: 18px;
+            background: #2563eb;
+            color: white;
+            padding: 12px 22px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .inactive {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .activate-btn {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .deactivate-btn {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .message {
+            padding: 13px 16px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .message.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .message.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
+        @media (max-width: 750px) {
+            body {
+                padding: 15px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <header class="header">
+        <div>
+            <h1>Doctors Management</h1>
+            <p class="subtitle">
+                Manage doctor accounts and access permissions.
+            </p>
+        </div>
+
+        <a href="{{ url_for('admin_dashboard') }}" class="back-link">
+            Back to Dashboard
+        </a>
+    </header>
+
+
+    <!-- Flash Messages -->
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+
+    <!-- Add Doctor Form -->
+
+    <section class="card">
+
+        <h2>Add New Doctor</h2>
+
+        <form method="POST" action="{{ url_for('manage_doctors') }}">
+
+            <div class="form-grid">
+
+                <div>
+                    <label for="full_name">Full Name</label>
+                    <input
+                        type="text"
+                        id="full_name"
+                        name="full_name"
+                        maxlength="100"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="username">Username</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        minlength="3"
+                        maxlength="30"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        minlength="8"
+                        required
+                    >
+                </div>
+
+            </div>
+
+            <button type="submit" class="submit-btn">
+                Create Doctor Account
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- Doctors Table -->
+
+    <section class="card">
+
+        <h2>Registered Doctors</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Full Name</th>
+                        <th>Username</th>
+                        <th>Account Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for doctor in doctors %}
+
+                    <tr>
+
+                        <td>{{ doctor.id }}</td>
+
+                        <td>{{ doctor.full_name }}</td>
+
+                        <td>{{ doctor.username }}</td>
+
+                        <td>
+                            {% if doctor.is_active %}
+                                <span class="badge active">Active</span>
+                            {% else %}
+                                <span class="badge inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for(
+                                    'change_doctor_status',
+                                    doctor_id=doctor.id
+                                ) }}"
+                            >
+
+                                {% if doctor.is_active %}
+
+                                    <input
+                                        type="hidden"
+                                        name="is_active"
+                                        value="0"
+                                    >
+
+                                    <button
+                                        type="submit"
+                                        class="deactivate-btn"
+                                    >
+                                        Deactivate
+                                    </button>
+
+                                {% else %}
+
+                                    <input
+                                        type="hidden"
+                                        name="is_active"
+                                        value="1"
+                                    >
+
+                                    <button
+                                        type="submit"
+                                        class="activate-btn"
+                                    >
+                                        Activate
+                                    </button>
+
+                                {% endif %}
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="5" class="empty">
+                            No doctors registered yet.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</main>
+
+</body>
+</html>

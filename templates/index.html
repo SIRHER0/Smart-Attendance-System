@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Face Attendance{% endblock %}
+{% block content %}
+  <section class="hero">
+    <h1>Face Recognition Attendance</h1>
+    <p class="subtitle">Automatic, webcam-based attendance for your classroom — no roll call needed.</p>
+  </section>
+
+  <section class="stats">
+    <div class="stat-card">
+      <div class="stat-icon stat-icon--blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      <div>
+        <span class="stat-number">{{ student_count }}</span>
+        <span class="stat-label">Enrolled Students</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon stat-icon--green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      <div>
+        <span class="stat-number">{{ today_count }}</span>
+        <span class="stat-label">Marked Today</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="action-grid">
+    <a class="action-card" href="{{ url_for('enroll_page') }}">
+      <div class="action-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+      </div>
+      <h3>Enroll Student</h3>
+      <p>Register a new student's face for recognition.</p>
+    </a>
+    <a class="action-card" href="{{ url_for('attendance_page') }}">
+      <div class="action-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+      </div>
+      <h3>Take Attendance</h3>
+      <p>Start the live camera and mark attendance automatically.</p>
+    </a>
+    <a class="action-card" href="{{ url_for('records_page') }}">
+      <div class="action-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </div>
+      <h3>View Records</h3>
+      <p>Browse and filter the full attendance history.</p>
+    </a>
+  </section>
+
+  <section class="recent">
+    <h2>Recent Attendance</h2>
+    {% if recent %}
+    <table>
+      <thead><tr><th>Roll No</th><th>Name</th><th>Date</th><th>Time</th></tr></thead>
+      <tbody>
+        {% for row in recent %}
+        <tr><td>{{ row[0] }}</td><td>{{ row[1] }}</td><td>{{ row[2] }}</td><td>{{ row[3] }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state">No attendance marked yet — start a session from Take Attendance.</p>
+    {% endif %}
+  </section>
+{% endblock %}

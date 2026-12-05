@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Attendance Records - Face Attendance{% endblock %}
+{% block content %}
+  <h1>Attendance Records</h1>
+  <form method="get" class="filter-form">
+    <label>Filter by date <input type="date" name="date" value="{{ date_filter }}"></label>
+    <button type="submit">Filter</button>
+    <a href="{{ url_for('records_page') }}">Clear</a>
+  </form>
+  <table>
+    <thead><tr><th>Roll No</th><th>Name</th><th>Date</th><th>Time</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr><td>{{ row[0] }}</td><td>{{ row[1] }}</td><td>{{ row[2] }}</td><td>{{ row[3] }}</td></tr>
+      {% else %}
+      <tr><td colspan="4">No attendance records yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

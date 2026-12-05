@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Databases and runtime data
+*.db
+*.sqlite
+*.sqlite3
+
+# Face recognition model files
+models/*.onnx
+
+# Test artifacts
+macbook_camera_test.jpg
+
+# macOS
+.DS_Store

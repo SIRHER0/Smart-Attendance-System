@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Take Attendance - Face Attendance{% endblock %}
+{% block content %}
+  <h1>Take Attendance</h1>
+  <div class="actions">
+    <button id="start-btn">Start</button>
+    <button id="stop-btn">Stop</button>
+  </div>
+
+  <div class="video-wrapper">
+    <div id="video-placeholder" class="video-placeholder">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+      <p>Click Start to open the camera</p>
+    </div>
+    <img id="video" alt="camera feed" style="display:none;">
+  </div>
+
+  <h2>Marked Today</h2>
+  <table id="today-table">
+    <thead><tr><th>Roll No</th><th>Name</th><th>Time</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const video = document.getElementById("video");
+    const placeholder = document.getElementById("video-placeholder");
+    const startBtn = document.getElementById("start-btn");
+    const stopBtn = document.getElementById("stop-btn");
+    const tbody = document.querySelector("#today-table tbody");
+    let refresher = null;
+
+    async function refreshTable() {
+      const rows = await (await fetch("/api/attendance/today")).json();
+      tbody.innerHTML = rows.map(
+        r => `<tr><td>${r.roll_no}</td><td>${r.name}</td><td>${r.time}</td></tr>`
+      ).join("");
+    }
+
+    startBtn.addEventListener("click", async () => {
+      await fetch("/attendance/start", {method: "POST"});
+      video.src = "/attendance_feed?" + Date.now();
+      video.style.display = "block";
+      placeholder.style.display = "none";
+      refresher = setInterval(refreshTable, 2000);
+    });
+
+    stopBtn.addEventListener("click", async () => {
+      await fetch("/attendance/stop", {method: "POST"});
+      video.removeAttribute("src");
+      video.style.display = "none";
+      placeholder.style.display = "flex";
+      clearInterval(refresher);
+    });
+
+    refreshTable();
+  </script>
+{% endblock %}

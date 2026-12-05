@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Enroll Student - Face Attendance{% endblock %}
+{% block content %}
+  <h1>Enroll New Student</h1>
+  <p>Enter the student's details, then look at the camera until enough face samples are captured.</p>
+
+  <form id="enroll-form">
+    <label>Roll No <input type="text" id="roll_no" required></label>
+    <label>Name <input type="text" id="name" required></label>
+    <button type="submit">Start Capture</button>
+  </form>
+
+  <div id="capture-area" style="display:none;">
+    <img id="video" alt="camera feed">
+    <p id="progress">Samples: 0/{{ target }}</p>
+    <p id="message"></p>
+    <button id="again-btn" style="display:none;">Enroll Another Student</button>
+  </div>
+
+  <script>
+    const form = document.getElementById("enroll-form");
+    const captureArea = document.getElementById("capture-area");
+    const video = document.getElementById("video");
+    const progress = document.getElementById("progress");
+    const message = document.getElementById("message");
+    const againBtn = document.getElementById("again-btn");
+    let poller = null;
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      message.textContent = "";
+      const roll_no = document.getElementById("roll_no").value.trim();
+      const name = document.getElementById("name").value.trim();
+
+      const res = await fetch("/enroll/start", {
+        method: "POST",
+        headers: {"Content-Type": "application/x-www-form-urlencoded"},
+        body: new URLSearchParams({roll_no, name}),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        message.textContent = data.error || "Failed to start.";
+        return;
+      }
+
+      form.style.display = "none";
+      captureArea.style.display = "block";
+      againBtn.style.display = "none";
+      video.src = "/enroll_feed?" + Date.now();
+
+      poller = setInterval(async () => {
+        const s = await (await fetch("/enroll_status")).json();
+        progress.textContent = `Samples: ${s.count}/${s.target}`;
+        if (s.done) {
+          clearInterval(poller);
+          video.removeAttribute("src");
+          if (s.error) {
+            message.textContent = "Error: " + s.error;
+          } else {
+            message.textContent = `Enrolled successfully (student ID ${s.student_id}).`;
+          }
+          againBtn.style.display = "inline-block";
+        }
+      }, 500);
+    });
+
+    againBtn.addEventListener("click", () => {
+      form.reset();
+      form.style.display = "block";
+      captureArea.style.display = "none";
+      message.textContent = "";
+    });
+  </script>
+{% endblock %}
