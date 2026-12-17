@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة تسجيل الطلاب في المواد</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            color: #263238;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+
+        h2 {
+            font-size: 19px;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .back-link {
+            text-decoration: none;
+            background: #34495e;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 7px;
+        }
+
+        .card {
+            background: white;
+            padding: 24px;
+            margin-bottom: 22px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        select {
+            width: 100%;
+            max-width: 500px;
+            padding: 11px;
+            border: 1px solid #ccd2d8;
+            border-radius: 7px;
+            background: white;
+            font-size: 15px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            border: none;
+            border-radius: 7px;
+            padding: 10px 17px;
+            cursor: pointer;
+            font-size: 14px;
+            color: white;
+        }
+
+        .btn-primary {
+            background: #2471a3;
+        }
+
+        .btn-danger {
+            background: #c0392b;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-right: 8px;
+        }
+
+        .active {
+            background: #d5f5e3;
+            color: #196f3d;
+        }
+
+        .inactive {
+            background: #fadbd8;
+            color: #922b21;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: right;
+            border-bottom: 1px solid #e8ebed;
+        }
+
+        th {
+            background: #f2f4f6;
+        }
+
+        .message {
+            padding: 12px 15px;
+            border-radius: 7px;
+            margin-bottom: 12px;
+        }
+
+        .message.success {
+            background: #d5f5e3;
+            color: #196f3d;
+        }
+
+        .message.error {
+            background: #fadbd8;
+            color: #922b21;
+        }
+
+        .message.warning {
+            background: #fcf3cf;
+            color: #7d6608;
+        }
+
+        .empty {
+            color: #7b858c;
+            padding: 15px 0;
+        }
+
+        .student-form {
+            display: flex;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .student-form select {
+            margin-bottom: 0;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 230px;
+        }
+
+        .action-form {
+            margin: 0;
+        }
+
+        @media (max-width: 650px) {
+            body {
+                padding: 15px;
+            }
+
+            .card {
+                padding: 16px;
+                overflow-x: auto;
+            }
+
+            h1 {
+                font-size: 21px;
+            }
+
+            table {
+                min-width: 550px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <header class="header">
+        <h1>إدارة تسجيل الطلاب في المواد</h1>
+
+        <a class="back-link"
+           href="{{ url_for('dashboard.admin_dashboard') }}">
+            العودة للوحة التحكم
+        </a>
+    </header>
+
+
+    <!-- رسائل النظام -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+
+    <!-- اختيار المادة -->
+    <section class="card">
+
+        <h2>اختيار المادة الدراسية</h2>
+
+        <form method="GET"
+              action="{{ url_for('admin.manage_enrollments') }}">
+
+            <label for="course_id">المادة:</label>
+
+            <select id="course_id"
+                    name="course_id"
+                    onchange="this.form.submit()">
+
+                <option value="">-- اختر المادة --</option>
+
+                {% for course in courses %}
+                    <option value="{{ course.id }}"
+                        {% if selected_course_id == course.id %}selected{% endif %}>
+
+                        {{ course.course_code }} - {{ course.course_name }}
+
+                        {% if not course.is_active %}
+                            (غير نشطة)
+                        {% endif %}
+
+                    </option>
+                {% endfor %}
+
+            </select>
+
+            <noscript>
+                <button type="submit" class="btn-primary">
+                    عرض المادة
+                </button>
+            </noscript>
+
+        </form>
+
+        {% if selected_course %}
+
+            <p>
+                المادة المختارة:
+                <strong>
+                    {{ selected_course.course_name }}
+                </strong>
+
+                {% if selected_course.is_active %}
+                    <span class="status active">نشطة</span>
+                {% else %}
+                    <span class="status inactive">غير نشطة</span>
+                {% endif %}
+            </p>
+
+        {% else %}
+
+            <p class="empty">
+                اختر مادة لعرض الطلاب المسجلين بها.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+
+    {% if selected_course %}
+
+
+        <!-- إضافة طالب للمادة -->
+        <section class="card">
+
+            <h2>تسجيل طالب في المادة</h2>
+
+            {% if selected_course.is_active %}
+
+                {% if available_students %}
+
+                    <form method="POST"
+                          action="{{ url_for('admin.add_student_enrollment') }}"
+                          class="student-form">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="hidden"
+                               name="course_id"
+                               value="{{ selected_course.id }}">
+
+                        <div class="form-group">
+
+                            <label for="student_id">
+                                اختر الطالب:
+                            </label>
+
+                            <select name="student_id"
+                                    id="student_id"
+                                    required>
+
+                                <option value="">
+                                    -- اختر الطالب --
+                                </option>
+
+                                {% for student in available_students %}
+                                    <option value="{{ student.id }}">
+                                        {{ student.roll_no }} - {{ student.name }}
+                                    </option>
+                                {% endfor %}
+
+                            </select>
+
+                        </div>
+
+                        <button type="submit" class="btn-primary">
+                            تسجيل الطالب
+                        </button>
+
+                    </form>
+
+                {% else %}
+
+                    <p class="empty">
+                        لا يوجد طلاب متاحون للتسجيل في هذه المادة.
+                    </p>
+
+                {% endif %}
+
+            {% else %}
+
+                <div class="message warning">
+                    لا يمكن تسجيل طلاب جدد في مادة غير نشطة.
+                </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- الطلاب المسجلون في المادة -->
+        <section class="card">
+
+            <h2>الطلاب المسجلون حاليًا في المادة</h2>
+
+            {% if enrolled_students %}
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>الرقم الجامعي</th>
+                            <th>اسم الطالب</th>
+                            <th>الإجراء</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for student in enrolled_students %}
+
+                            <tr>
+
+                                <td>{{ student.roll_no }}</td>
+
+                                <td>{{ student.name }}</td>
+
+                                <td>
+
+                                    <form method="POST"
+                                          class="action-form"
+                                          action="{{ url_for(
+                                              'admin.remove_student_enrollment',
+                                              student_id=student.id,
+                                              course_id=selected_course.id
+                                          ) }}"
+                                          onsubmit="return confirm('هل أنت متأكد من سحب تسجيل هذا الطالب من المادة؟');">
+
+                                        <input type="hidden"
+                                               name="csrf_token"
+                                               value="{{ csrf_token() }}">
+
+                                        <button type="submit"
+                                                class="btn-danger">
+                                            سحب التسجيل
+                                        </button>
+
+                                    </form>
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            {% else %}
+
+                <p class="empty">
+                    لا يوجد طلاب مسجلون حاليًا في هذه المادة.
+                </p>
+
+            {% endif %}
+
+        </section>
+
+    {% endif %}
+
+
+    <!-- سجل تسجيلات الطالب -->
+    <section class="card">
+
+        <h2>السجل التاريخي لتسجيلات الطلاب</h2>
+
+        <form method="GET"
+              action="{{ url_for('admin.manage_enrollments') }}">
+
+            {% if selected_course_id %}
+                <input type="hidden"
+                       name="course_id"
+                       value="{{ selected_course_id }}">
+            {% endif %}
+
+            <label for="history_student_id">
+                اختر الطالب لعرض سجل تسجيلاته:
+            </label>
+
+            <select name="student_id"
+                    id="history_student_id"
+                    onchange="this.form.submit()">
+
+                <option value="">
+                    -- اختر الطالب --
+                </option>
+
+                {% for student in students %}
+
+                    <option value="{{ student.id }}"
+                        {% if selected_student_id == student.id %}selected{% endif %}>
+
+                        {{ student.roll_no }} - {{ student.name }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            <noscript>
+                <button type="submit" class="btn-primary">
+                    عرض السجل
+                </button>
+            </noscript>
+
+        </form>
+
+
+        {% if selected_student %}
+
+            <h3>
+                سجل الطالب: {{ selected_student.name }}
+            </h3>
+
+            {% if enrollment_history %}
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>كود المادة</th>
+                            <th>اسم المادة</th>
+                            <th>تاريخ التسجيل</th>
+                            <th>تاريخ سحب التسجيل</th>
+                            <th>الحالة</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for record in enrollment_history %}
+
+                            <tr>
+
+                                <td>{{ record.course_code }}</td>
+
+                                <td>{{ record.course_name }}</td>
+
+                                <td>{{ record.enrolled_at }}</td>
+
+                                <td>
+                                    {{ record.withdrawn_at or '—' }}
+                                </td>
+
+                                <td>
+
+                                    {% if record.withdrawn_at %}
+
+                                        <span class="status inactive">
+                                            تم سحب التسجيل
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="status active">
+                                            مسجل حاليًا
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            {% else %}
+
+                <p class="empty">
+                    لا يوجد سجل تسجيلات لهذا الطالب.
+                </p>
+
+            {% endif %}
+
+        {% endif %}
+
+    </section>
+
+</main>
+
+</body>
+</html>

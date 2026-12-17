@@ -837,7 +837,7 @@ def get_student_by_id(student_id):
 
 
 def get_all_students(admin_id):
-    """Returns all students to an administrator."""
+    """Returns all students with face embedding status to an administrator."""
 
     with get_connection() as conn:
 
@@ -845,13 +845,22 @@ def get_all_students(admin_id):
 
         return conn.execute("""
             SELECT
-                id,
-                roll_no,
-                name,
-                is_active
+                students.id,
+                students.roll_no,
+                students.name,
+                students.is_active,
+
+                EXISTS (
+                    SELECT 1
+                    FROM face_embeddings
+                    WHERE face_embeddings.student_id = students.id
+                      AND face_embeddings.model_version = ?
+                ) AS has_face_embedding
+
             FROM students
-            ORDER BY name
-        """).fetchall()
+
+            ORDER BY students.name
+        """, (DEFAULT_MODEL_VERSION,)).fetchall()
 
 
 def update_student(admin_id, student_id, roll_no, name):
@@ -974,6 +983,43 @@ def get_all_students_with_embeddings(
 
             ORDER BY students.id
         """, (model_version,)).fetchall()
+
+def get_session_students_with_embeddings(
+    session_id,
+    model_version=DEFAULT_MODEL_VERSION
+):
+    """
+    Returns the historical students in a session with their face embeddings.
+
+    Students without a registered embedding are included with embedding=None.
+    The session snapshot is used instead of the current student status.
+    """
+
+    with get_connection() as conn:
+
+        return conn.execute("""
+            SELECT
+                session_enrollments.student_id AS id,
+                session_enrollments.roll_no_snapshot AS roll_no,
+                session_enrollments.student_name_snapshot AS name,
+                face_embeddings.embedding
+
+            FROM session_enrollments
+
+            LEFT JOIN face_embeddings
+                ON face_embeddings.student_id =
+                   session_enrollments.student_id
+
+               AND face_embeddings.model_version = ?
+
+            WHERE session_enrollments.session_id = ?
+
+            ORDER BY
+                session_enrollments.student_name_snapshot
+        """, (
+            model_version,
+            session_id
+        )).fetchall()
 
 
 # =========================================================
@@ -1599,20 +1645,41 @@ def get_course_sessions(course_id, doctor_id=None):
 
 
 def get_session_roster(session_id):
-    """Returns the historical student roster captured for a session."""
+    """إرجاع قائمة طلاب الجلسة مع حالة حضور كل طالب."""
 
     with get_connection() as conn:
 
         return conn.execute("""
             SELECT
-                student_id AS id,
-                roll_no_snapshot AS roll_no,
-                student_name_snapshot AS name,
-                captured_at,
-                enrollment_id
+                session_enrollments.student_id AS id,
+                session_enrollments.roll_no_snapshot AS roll_no,
+                session_enrollments.student_name_snapshot AS name,
+                session_enrollments.captured_at,
+                session_enrollments.enrollment_id,
+
+                attendance.recorded_at AS attendance_recorded_at,
+                attendance.match_score,
+
+                CASE
+                    WHEN attendance.student_id IS NOT NULL
+                    THEN 'present'
+                    ELSE 'absent'
+                END AS attendance_status
+
             FROM session_enrollments
-            WHERE session_id = ?
-            ORDER BY student_name_snapshot
+
+            LEFT JOIN attendance
+                ON attendance.session_id =
+                   session_enrollments.session_id
+
+               AND attendance.student_id =
+                   session_enrollments.student_id
+
+            WHERE session_enrollments.session_id = ?
+
+            ORDER BY
+                session_enrollments.student_name_snapshot
+
         """, (session_id,)).fetchall()
 
 
@@ -1646,6 +1713,9 @@ def mark_attendance(session_id, student_id, match_score=None):
             raise ValueError("Match score must be between -1 and 1.")
 
     with get_connection() as conn:
+
+        # قفل الكتابة قبل فحص الجلسة لمنع إغلاقها قبل إدراج الحضور.
+        conn.execute("BEGIN IMMEDIATE")
 
         session = conn.execute("""
             SELECT id, status

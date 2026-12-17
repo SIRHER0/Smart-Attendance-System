@@ -17,6 +17,8 @@
 
         <form class="login-card" method="POST">
 
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
             <div class="login-icon">
                 <svg viewBox="0 0 24 24"
                      fill="none"
@@ -34,8 +36,18 @@
             </p>
 
             {% if error %}
-                <p class="error">{{ error }}</p>
+                <p class="error" role="alert">
+                    {{ error }}
+                </p>
             {% endif %}
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <p class="{{ category }}" role="alert">
+                        {{ message }}
+                    </p>
+                {% endfor %}
+            {% endwith %}
 
             <label>
                 Username
@@ -45,6 +57,7 @@
                     name="username"
                     required
                     autofocus
+                    autocomplete="username"
                 >
             </label>
 
@@ -55,6 +68,7 @@
                     type="password"
                     name="password"
                     required
+                    autocomplete="current-password"
                 >
             </label>
 

@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Students Management | Smart Attendance</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>إدارة الطلاب | نظام الحضور الذكي</title>
 
     <style>
         * {
@@ -90,6 +92,12 @@
             border-radius: 7px;
             padding: 10px 15px;
             font-weight: bold;
+            font-size: 14px;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
 
         .submit-btn {
@@ -106,12 +114,12 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 700px;
+            min-width: 850px;
         }
 
         th, td {
             padding: 15px;
-            text-align: left;
+            text-align: right;
             border-bottom: 1px solid #e2e8f0;
         }
 
@@ -126,6 +134,7 @@
             border-radius: 20px;
             font-size: 12px;
             font-weight: bold;
+            white-space: nowrap;
         }
 
         .active {
@@ -136,6 +145,23 @@
         .inactive {
             background: #fee2e2;
             color: #991b1b;
+        }
+
+        .face-registered {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .face-missing {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-group {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 7px;
         }
 
         .activate-btn {
@@ -151,7 +177,6 @@
         .edit-btn {
             background: #dbeafe;
             color: #1d4ed8;
-            margin-right: 5px;
         }
 
         .save-btn {
@@ -164,12 +189,18 @@
             color: #334155;
         }
 
+        .enrollment-btn {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
         .edit-form {
             display: none;
             margin-top: 15px;
             padding: 15px;
             background: #f8fafc;
             border-radius: 9px;
+            min-width: 280px;
         }
 
         .edit-form.open {
@@ -212,6 +243,160 @@
             flex-wrap: wrap;
         }
 
+        .actions form {
+            margin: 0;
+        }
+
+        /* نافذة تسجيل البصمة */
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.65);
+        }
+
+        .modal.open {
+            display: flex;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 650px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+        }
+
+        .close-modal-btn {
+            background: #fee2e2;
+            color: #991b1b;
+            font-size: 18px;
+            padding: 7px 12px;
+        }
+
+        .camera-container {
+            width: 100%;
+            overflow: hidden;
+            background: #0f172a;
+            border-radius: 12px;
+            aspect-ratio: 4 / 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .camera-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .camera-placeholder {
+            color: white;
+            text-align: center;
+            padding: 20px;
+            line-height: 1.8;
+        }
+
+        .enrollment-progress {
+            margin-top: 20px;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: #2563eb;
+            border-radius: 20px;
+            transition: width 0.25s ease;
+        }
+
+        .enrollment-status {
+            margin-top: 15px;
+            padding: 13px;
+            border-radius: 8px;
+            background: #f1f5f9;
+            color: #334155;
+            line-height: 1.7;
+            text-align: center;
+        }
+
+        .enrollment-status.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .enrollment-status.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .enrollment-status.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-start;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .modal-cancel-btn {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .modal-close-btn {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .camera-note {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-top: 12px;
+        }
+
         @media (max-width: 750px) {
             body {
                 padding: 15px;
@@ -220,6 +405,14 @@
             .form-grid,
             .edit-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            .modal-content {
+                padding: 18px;
             }
         }
     </style>
@@ -232,48 +425,49 @@
     <header class="header">
 
         <div>
-            <h1>Students Management</h1>
+            <h1>إدارة الطلاب</h1>
 
             <p class="subtitle">
-                Manage student records and registration status.
+                إضافة الطلاب وتعديل بياناتهم وإدارة حالة حساباتهم وبصماتهم.
             </p>
         </div>
 
-        <a href="{{ url_for('admin_dashboard') }}" class="back-link">
-            Back to Dashboard
+        <a href="{{ url_for('dashboard.admin_dashboard') }}"
+           class="back-link">
+            العودة إلى لوحة التحكم
         </a>
 
     </header>
 
 
-    <!-- Flash Messages -->
+    <!-- رسائل النظام -->
 
     {% with messages = get_flashed_messages(with_categories=true) %}
-
         {% for category, message in messages %}
-
-            <div class="message {{ category }}">
+            <div class="message {{ category }}" role="alert">
                 {{ message }}
             </div>
-
         {% endfor %}
-
     {% endwith %}
 
 
-    <!-- Add Student Form -->
+    <!-- إضافة طالب -->
 
     <section class="card">
 
-        <h2>Add New Student</h2>
+        <h2>إضافة طالب جديد</h2>
 
-        <form method="POST" action="{{ url_for('manage_students') }}">
+        <form method="POST"
+              action="{{ url_for('admin.manage_students') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
 
             <div class="form-grid">
 
                 <div>
-
-                    <label for="roll_no">Student ID</label>
+                    <label for="roll_no">الرقم الجامعي</label>
 
                     <input
                         type="text"
@@ -282,12 +476,10 @@
                         maxlength="30"
                         required
                     >
-
                 </div>
 
                 <div>
-
-                    <label for="name">Full Name</label>
+                    <label for="name">اسم الطالب بالكامل</label>
 
                     <input
                         type="text"
@@ -296,13 +488,12 @@
                         maxlength="100"
                         required
                     >
-
                 </div>
 
             </div>
 
             <button type="submit" class="submit-btn">
-                Add Student
+                إضافة الطالب
             </button>
 
         </form>
@@ -310,26 +501,24 @@
     </section>
 
 
-    <!-- Students Table -->
+    <!-- قائمة الطلاب -->
 
     <section class="card">
 
-        <h2>Registered Students</h2>
+        <h2>الطلاب المسجلون</h2>
 
         <div class="table-wrapper">
 
             <table>
 
                 <thead>
-
                     <tr>
-                        <th>Database ID</th>
-                        <th>Student ID</th>
-                        <th>Full Name</th>
-                        <th>Status</th>
-                        <th>Actions</th>
+                        <th>المعرّف</th>
+                        <th>الرقم الجامعي</th>
+                        <th>اسم الطالب</th>
+                        <th>حالة الحساب والبصمة</th>
+                        <th>الإجراءات</th>
                     </tr>
-
                 </thead>
 
                 <tbody>
@@ -345,21 +534,35 @@
                         <td>{{ student.name }}</td>
 
                         <td>
+                            <div class="status-group">
 
-                            {% if student.is_active %}
+                                {% if student.is_active %}
+                                    <span class="badge active">
+                                        نشط
+                                    </span>
+                                {% else %}
+                                    <span class="badge inactive">
+                                        غير نشط
+                                    </span>
+                                {% endif %}
 
-                                <span class="badge active">
-                                    Active
-                                </span>
+                                {% if student.has_face_embedding %}
+                                    <span
+                                        class="badge face-registered"
+                                        id="face-status-{{ student.id }}"
+                                    >
+                                        بصمة مسجلة
+                                    </span>
+                                {% else %}
+                                    <span
+                                        class="badge face-missing"
+                                        id="face-status-{{ student.id }}"
+                                    >
+                                        لم تُسجل البصمة
+                                    </span>
+                                {% endif %}
 
-                            {% else %}
-
-                                <span class="badge inactive">
-                                    Inactive
-                                </span>
-
-                            {% endif %}
-
+                            </div>
                         </td>
 
                         <td>
@@ -371,17 +574,22 @@
                                     class="edit-btn"
                                     onclick="toggleEditForm({{ student.id }})"
                                 >
-                                    Edit
+                                    تعديل البيانات
                                 </button>
-
 
                                 <form
                                     method="POST"
                                     action="{{ url_for(
-                                        'change_student_status',
+                                        'admin.change_student_status',
                                         student_id=student.id
                                     ) }}"
                                 >
+
+                                    <input
+                                        type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token() }}"
+                                    >
 
                                     {% if student.is_active %}
 
@@ -395,7 +603,7 @@
                                             type="submit"
                                             class="deactivate-btn"
                                         >
-                                            Deactivate
+                                            تعطيل
                                         </button>
 
                                     {% else %}
@@ -410,17 +618,31 @@
                                             type="submit"
                                             class="activate-btn"
                                         >
-                                            Activate
+                                            تفعيل
                                         </button>
 
                                     {% endif %}
 
                                 </form>
 
+                                <button
+                                    type="button"
+                                    class="enrollment-btn"
+                                    data-student-id="{{ student.id }}"
+                                    data-student-name="{{ student.name }}"
+                                    onclick="openEnrollment({{ student.id }}, this.dataset.studentName)"
+                                >
+                                    {% if student.has_face_embedding %}
+                                        إعادة تسجيل البصمة
+                                    {% else %}
+                                        تسجيل البصمة
+                                    {% endif %}
+                                </button>
+
                             </div>
 
 
-                            <!-- Edit Student Form -->
+                            <!-- نموذج تعديل بيانات الطالب -->
 
                             <div
                                 id="edit-form-{{ student.id }}"
@@ -430,18 +652,21 @@
                                 <form
                                     method="POST"
                                     action="{{ url_for(
-                                        'edit_student',
+                                        'admin.edit_student',
                                         student_id=student.id
                                     ) }}"
                                 >
 
+                                    <input
+                                        type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token() }}"
+                                    >
+
                                     <div class="edit-grid">
 
                                         <div>
-
-                                            <label>
-                                                Student ID
-                                            </label>
+                                            <label>الرقم الجامعي</label>
 
                                             <input
                                                 type="text"
@@ -450,14 +675,10 @@
                                                 maxlength="30"
                                                 required
                                             >
-
                                         </div>
 
                                         <div>
-
-                                            <label>
-                                                Full Name
-                                            </label>
+                                            <label>اسم الطالب</label>
 
                                             <input
                                                 type="text"
@@ -466,16 +687,12 @@
                                                 maxlength="100"
                                                 required
                                             >
-
                                         </div>
 
                                     </div>
 
-                                    <button
-                                        type="submit"
-                                        class="save-btn"
-                                    >
-                                        Save Changes
+                                    <button type="submit" class="save-btn">
+                                        حفظ التعديلات
                                     </button>
 
                                     <button
@@ -483,7 +700,7 @@
                                         class="cancel-btn"
                                         onclick="toggleEditForm({{ student.id }})"
                                     >
-                                        Cancel
+                                        إلغاء
                                     </button>
 
                                 </form>
@@ -497,11 +714,9 @@
                     {% else %}
 
                     <tr>
-
                         <td colspan="5" class="empty">
-                            No students registered yet.
+                            لا يوجد طلاب مسجلون حاليًا.
                         </td>
-
                     </tr>
 
                     {% endfor %}
@@ -517,7 +732,273 @@
 </main>
 
 
+<!-- نافذة تسجيل بصمة الوجه -->
+
+<div
+    id="enrollment-modal"
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="enrollment-title"
+>
+
+    <div class="modal-content">
+
+        <div class="modal-header">
+
+            <h2 id="enrollment-title">
+                تسجيل بصمة الوجه
+            </h2>
+
+            <button
+                type="button"
+                class="close-modal-btn"
+                onclick="closeEnrollmentModal()"
+                aria-label="إغلاق"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <p id="enrollment-student-name">
+            الطالب:
+        </p>
+
+        <div class="camera-container">
+
+            <video
+                id="enrollment-video"
+                autoplay
+                muted
+                playsinline
+                style="display: none;"
+            ></video>
+
+            <div
+                id="camera-placeholder"
+                class="camera-placeholder"
+            >
+                سيتم تشغيل الكاميرا عند بدء التسجيل.
+            </div>
+
+        </div>
+
+        <canvas
+            id="enrollment-canvas"
+            style="display: none;"
+        ></canvas>
+
+        <div class="enrollment-progress">
+
+            <div class="progress-info">
+
+                <span>تقدم تسجيل البصمة</span>
+
+                <span id="sample-counter">
+                    0 / 15
+                </span>
+
+            </div>
+
+            <div class="progress-track">
+
+                <div
+                    id="progress-bar"
+                    class="progress-bar"
+                ></div>
+
+            </div>
+
+        </div>
+
+        <div
+            id="enrollment-status"
+            class="enrollment-status"
+            role="status"
+            aria-live="polite"
+        >
+            في انتظار بدء التسجيل.
+        </div>
+
+        <p class="camera-note">
+            تأكد من ظهور وجه الطالب بوضوح أمام الكاميرا،
+            مع توفير إضاءة مناسبة.
+            لا يحتفظ النظام بصور الطالب؛ تُستخدم الإطارات مؤقتًا
+            لاستخراج البصمة الرقمية فقط.
+        </p>
+
+        <div class="modal-actions">
+
+            <button
+                type="button"
+                id="cancel-enrollment-btn"
+                class="modal-cancel-btn"
+                onclick="cancelEnrollment()"
+                style="display: none;"
+            >
+                إلغاء التسجيل
+            </button>
+
+            <button
+                type="button"
+                id="close-enrollment-btn"
+                class="modal-close-btn"
+                onclick="closeEnrollmentModal()"
+                style="display: none;"
+            >
+                إغلاق
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
 <script>
+
+    // ----------------------------------------
+    // إعدادات عامة
+    // ----------------------------------------
+
+    const CSRF_TOKEN = document.querySelector(
+        'meta[name="csrf-token"]'
+    ).content;
+
+    const video = document.getElementById(
+        "enrollment-video"
+    );
+
+    const canvas = document.getElementById(
+        "enrollment-canvas"
+    );
+
+    const cameraPlaceholder = document.getElementById(
+        "camera-placeholder"
+    );
+
+    const modal = document.getElementById(
+        "enrollment-modal"
+    );
+
+    const statusElement = document.getElementById(
+        "enrollment-status"
+    );
+
+    const sampleCounter = document.getElementById(
+        "sample-counter"
+    );
+
+    const progressBar = document.getElementById(
+        "progress-bar"
+    );
+
+    const cancelButton = document.getElementById(
+        "cancel-enrollment-btn"
+    );
+
+    const closeButton = document.getElementById(
+        "close-enrollment-btn"
+    );
+
+
+    // ----------------------------------------
+    // حالة عملية التسجيل
+    // ----------------------------------------
+
+    let enrollmentState = {
+        studentId: null,
+        studentName: "",
+
+        token: null,
+        stream: null,
+
+        active: false,
+        completed: false,
+        finalizing: false,
+
+        starting: false,
+        cancelling: false,
+
+        requestInFlight: false,
+        frameRequestPromise: null,
+
+        timerId: null
+    };
+
+
+    // ----------------------------------------
+    // أدوات التعامل مع HTTP
+    // ----------------------------------------
+
+    async function readJsonResponse(response) {
+
+        const responseText = await response.text();
+
+        let data = {};
+
+        if (responseText) {
+
+            try {
+
+                data = JSON.parse(responseText);
+
+            } catch (error) {
+
+                const parseError = new Error(
+                    response.ok
+                        ? "استجابة الخادم غير صالحة."
+                        : `أعاد الخادم استجابة غير متوقعة (HTTP ${response.status}).`
+                );
+
+                parseError.status = response.status;
+
+                throw parseError;
+
+            }
+
+        }
+
+        if (!data || typeof data !== "object") {
+
+            data = {};
+
+        }
+
+        if (!response.ok || data.success === false) {
+
+            const error = new Error(
+                data.message ||
+                `فشل الطلب. رمز الاستجابة: ${response.status}`
+            );
+
+            error.status = response.status;
+
+            throw error;
+
+        }
+
+        return data;
+
+    }
+
+
+    function createEnrollmentError(message, status = null) {
+
+        const error = new Error(message);
+
+        error.status = status;
+
+        return error;
+
+    }
+
+
+    // ----------------------------------------
+    // وظائف نموذج تعديل الطالب
+    // ----------------------------------------
 
     function toggleEditForm(studentId) {
 
@@ -525,9 +1006,1062 @@
             `edit-form-${studentId}`
         );
 
-        form.classList.toggle("open");
+        if (form) {
+
+            form.classList.toggle("open");
+
+        }
 
     }
+
+
+    // ----------------------------------------
+    // أدوات واجهة التسجيل
+    // ----------------------------------------
+
+    function showEnrollmentStatus(message, type = "") {
+
+        statusElement.textContent = message;
+
+        statusElement.className = "enrollment-status";
+
+        if (type) {
+
+            statusElement.classList.add(type);
+
+        }
+
+    }
+
+
+    function updateProgress(collected, required) {
+
+        const percentage = required > 0
+            ? (collected / required) * 100
+            : 0;
+
+        sampleCounter.textContent =
+            `${collected} / ${required}`;
+
+        progressBar.style.width =
+            `${Math.min(percentage, 100)}%`;
+
+    }
+
+
+    function updateActionButtons() {
+
+        cancelButton.style.display =
+            enrollmentState.token &&
+            !enrollmentState.completed &&
+            !enrollmentState.finalizing
+                ? "inline-block"
+                : "none";
+
+        closeButton.style.display =
+            enrollmentState.completed ||
+            enrollmentState.finalizing ||
+            (!enrollmentState.active &&
+             !enrollmentState.starting &&
+             !enrollmentState.cancelling)
+                ? "inline-block"
+                : "none";
+
+        cancelButton.disabled =
+            enrollmentState.cancelling ||
+            enrollmentState.requestInFlight ||
+            enrollmentState.finalizing;
+
+    }
+
+
+    // ----------------------------------------
+    // إدارة الكاميرا
+    // ----------------------------------------
+
+    function stopCamera() {
+
+        if (enrollmentState.stream) {
+
+            enrollmentState.stream
+                .getTracks()
+                .forEach(track => track.stop());
+
+            enrollmentState.stream = null;
+
+        }
+
+        video.pause();
+
+        video.srcObject = null;
+
+        video.style.display = "none";
+
+        cameraPlaceholder.style.display = "block";
+
+    }
+
+
+    function stopFrameLoop() {
+
+        enrollmentState.active = false;
+
+        if (enrollmentState.timerId !== null) {
+
+            clearTimeout(enrollmentState.timerId);
+
+            enrollmentState.timerId = null;
+
+        }
+
+    }
+
+
+    function cleanupEnrollment() {
+
+        stopFrameLoop();
+
+        stopCamera();
+
+    }
+
+
+    function resetEnrollmentState() {
+
+        cleanupEnrollment();
+
+        enrollmentState.studentId = null;
+        enrollmentState.studentName = "";
+
+        enrollmentState.token = null;
+
+        enrollmentState.completed = false;
+        enrollmentState.finalizing = false;
+
+        enrollmentState.starting = false;
+        enrollmentState.cancelling = false;
+
+        enrollmentState.requestInFlight = false;
+        enrollmentState.frameRequestPromise = null;
+
+    }
+
+
+    // ----------------------------------------
+    // انتظار انتهاء طلب الإطار الجاري
+    // ----------------------------------------
+
+    async function waitForFrameRequest() {
+
+        const currentRequest =
+            enrollmentState.frameRequestPromise;
+
+        if (currentRequest) {
+
+            try {
+
+                await currentRequest;
+
+            } catch (error) {
+
+                // تتم معالجة الخطأ داخل دورة الإطارات.
+
+            }
+
+        }
+
+    }
+
+
+    // ----------------------------------------
+    // فتح نافذة التسجيل
+    // ----------------------------------------
+
+    async function openEnrollment(studentId, studentName) {
+
+        if (enrollmentState.studentId !== null) {
+
+            return;
+
+        }
+
+        enrollmentState.studentId = studentId;
+
+        enrollmentState.studentName = studentName;
+
+        document.getElementById(
+            "enrollment-student-name"
+        ).textContent = `الطالب: ${studentName}`;
+
+        updateProgress(0, 15);
+
+        showEnrollmentStatus(
+            "جارٍ تجهيز الكاميرا..."
+        );
+
+        cancelButton.style.display = "none";
+
+        closeButton.style.display = "none";
+
+        modal.classList.add("open");
+
+        enrollmentState.starting = true;
+
+        try {
+
+            await startEnrollmentProcess();
+
+        } catch (error) {
+
+            console.error(
+                "Enrollment start error:",
+                error
+            );
+
+            cleanupEnrollment();
+
+            // محاولة إلغاء السياق إذا وصل الرمز بالفعل.
+
+            if (enrollmentState.token) {
+
+                try {
+
+                    await sendCancelRequest();
+
+                    enrollmentState.token = null;
+
+                    showEnrollmentStatus(
+                        "تعذر بدء التسجيل، وتم إلغاء السياق بنجاح.",
+                        "error"
+                    );
+
+                } catch (cancelError) {
+
+                    console.error(
+                        "Cleanup cancellation error:",
+                        cancelError
+                    );
+
+                    showEnrollmentStatus(
+                        "تعذر بدء التسجيل، ولم نتمكن من تأكيد إلغاء السياق. يمكنك إعادة محاولة الإلغاء.",
+                        "error"
+                    );
+
+                }
+
+            } else {
+
+                showEnrollmentStatus(
+                    error.message ||
+                    "حدث خطأ أثناء بدء التسجيل.",
+                    "error"
+                );
+
+            }
+
+            updateActionButtons();
+
+        } finally {
+
+            enrollmentState.starting = false;
+
+            updateActionButtons();
+
+        }
+
+    }
+
+
+    // ----------------------------------------
+    // بدء التسجيل وتشغيل الكاميرا
+    // ----------------------------------------
+
+    async function startEnrollmentProcess() {
+
+        if (
+            !navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia
+        ) {
+
+            throw new Error(
+                "المتصفح لا يدعم تشغيل الكاميرا أو أن الاتصال ليس آمنًا. استخدم localhost أو HTTPS."
+            );
+
+        }
+
+        enrollmentState.stream =
+            await navigator.mediaDevices.getUserMedia({
+
+                video: {
+                    facingMode: "user",
+
+                    width: {
+                        ideal: 640
+                    },
+
+                    height: {
+                        ideal: 480
+                    }
+                },
+
+                audio: false
+
+            });
+
+        video.srcObject = enrollmentState.stream;
+
+        video.style.display = "block";
+
+        cameraPlaceholder.style.display = "none";
+
+        await video.play();
+
+        showEnrollmentStatus(
+            "تم تشغيل الكاميرا. جارٍ بدء عملية التسجيل..."
+        );
+
+
+        // طلب إنشاء سياق التسجيل
+
+        const response = await fetch(
+            `/admin/students/${enrollmentState.studentId}/face-enrollment/start`,
+            {
+                method: "POST",
+
+                credentials: "same-origin",
+
+                headers: {
+                    "X-CSRFToken": CSRF_TOKEN
+                }
+            }
+        );
+
+        const data = await readJsonResponse(response);
+
+        if (
+            !data.enrollment ||
+            !data.enrollment.token
+        ) {
+
+            throw new Error(
+                "استجابة بدء التسجيل لا تحتوي على رمز السياق."
+            );
+
+        }
+
+        // الاحتفاظ بالرمز فور استلامه.
+
+        enrollmentState.token =
+            data.enrollment.token;
+
+        const required =
+            data.enrollment.samples_required;
+
+        updateProgress(
+            data.enrollment.samples_collected,
+            required
+        );
+
+        showEnrollmentStatus(
+            "تم بدء التسجيل. انظر إلى الكاميرا وحافظ على وضوح الوجه."
+        );
+
+        enrollmentState.active = true;
+
+        updateActionButtons();
+
+        scheduleNextFrame();
+
+    }
+
+
+    // ----------------------------------------
+    // تجهيز صورة الإطار
+    // ----------------------------------------
+
+    function captureFrame() {
+
+        return new Promise((resolve, reject) => {
+
+            if (
+                !video.videoWidth ||
+                !video.videoHeight
+            ) {
+
+                reject(
+                    new Error(
+                        "الكاميرا لم تصبح جاهزة بعد."
+                    )
+                );
+
+                return;
+
+            }
+
+            const maxWidth = 640;
+
+            const scale = Math.min(
+                1,
+                maxWidth / video.videoWidth
+            );
+
+            canvas.width = Math.round(
+                video.videoWidth * scale
+            );
+
+            canvas.height = Math.round(
+                video.videoHeight * scale
+            );
+
+            const context = canvas.getContext("2d");
+
+            context.drawImage(
+                video,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            canvas.toBlob(
+                blob => {
+
+                    if (!blob) {
+
+                        reject(
+                            new Error(
+                                "تعذر تجهيز صورة الكاميرا."
+                            )
+                        );
+
+                        return;
+
+                    }
+
+                    resolve(blob);
+
+                },
+
+                "image/jpeg",
+
+                0.75
+            );
+
+        });
+
+    }
+
+
+    // ----------------------------------------
+    // إرسال إطار واحد إلى الخادم
+    // ----------------------------------------
+
+    async function sendEnrollmentFrame() {
+
+        if (
+            !enrollmentState.active ||
+            !enrollmentState.token ||
+            enrollmentState.requestInFlight ||
+            enrollmentState.finalizing ||
+            enrollmentState.cancelling
+        ) {
+
+            return;
+
+        }
+
+        enrollmentState.requestInFlight = true;
+
+        updateActionButtons();
+
+        try {
+
+            const blob = await captureFrame();
+
+            // قد يكون الإلغاء قد بدأ أثناء تجهيز الإطار.
+
+            if (
+                !enrollmentState.active ||
+                enrollmentState.cancelling
+            ) {
+
+                return;
+
+            }
+
+            const formData = new FormData();
+
+            formData.append(
+                "frame",
+                blob,
+                "frame.jpg"
+            );
+
+            const response = await fetch(
+                `/admin/students/${enrollmentState.studentId}/face-enrollment/frame`,
+                {
+                    method: "POST",
+
+                    credentials: "same-origin",
+
+                    headers: {
+                        "X-Context-Token": enrollmentState.token,
+                        "X-CSRFToken": CSRF_TOKEN
+                    },
+
+                    body: formData
+                }
+            );
+
+            const data = await readJsonResponse(response);
+
+            const result = data.result;
+
+            if (!result) {
+
+                throw new Error(
+                    "استجابة معالجة الإطار غير مكتملة."
+                );
+
+            }
+
+            updateProgress(
+                result.samples_collected,
+                result.samples_required
+            );
+
+
+            // اكتشاف عدم وجود وجه.
+
+            if (result.face_detected === false) {
+
+                showEnrollmentStatus(
+                    "لم يتم اكتشاف وجه واضح. تأكد من ظهور وجه الطالب أمام الكاميرا.",
+                    "warning"
+                );
+
+            }
+
+            // انتظار الفاصل الزمني بين العينات.
+
+            else if (result.face_detected === null) {
+
+                showEnrollmentStatus(
+                    "جارٍ تجهيز العينة التالية..."
+                );
+
+            }
+
+            // قبول عينة جديدة.
+
+            else if (result.sample_accepted) {
+
+                showEnrollmentStatus(
+                    `تم التقاط عينة بنجاح (${result.samples_collected} من ${result.samples_required}).`
+                );
+
+            }
+
+
+            // اكتمال التسجيل.
+
+            if (result.status === "completed") {
+
+                handleEnrollmentCompleted();
+
+                return;
+
+            }
+
+
+            // بدء مرحلة الإنهاء.
+
+            if (result.status === "finalizing") {
+
+                enrollmentState.finalizing = true;
+
+                stopFrameLoop();
+
+                stopCamera();
+
+                showEnrollmentStatus(
+                    "وصل التسجيل إلى مرحلة الإنهاء. لن يتم إرسال إطارات جديدة.",
+                    "warning"
+                );
+
+                updateActionButtons();
+
+            }
+
+        } finally {
+
+            enrollmentState.requestInFlight = false;
+
+            updateActionButtons();
+
+        }
+
+    }
+
+
+    // ----------------------------------------
+    // تنظيم إرسال الإطارات بالتتابع
+    // ----------------------------------------
+
+    function scheduleNextFrame() {
+
+        if (
+            !enrollmentState.active ||
+            enrollmentState.finalizing ||
+            enrollmentState.cancelling
+        ) {
+
+            return;
+
+        }
+
+        enrollmentState.timerId = setTimeout(async () => {
+
+            enrollmentState.timerId = null;
+
+            const requestPromise = sendEnrollmentFrame();
+
+            enrollmentState.frameRequestPromise =
+                requestPromise;
+
+            try {
+
+                await requestPromise;
+
+            } catch (error) {
+
+                console.error(
+                    "Frame processing error:",
+                    error
+                );
+
+                stopFrameLoop();
+
+                stopCamera();
+
+                // لا نحذف token تلقائيًا عند الأخطاء المؤقتة.
+
+                if (error.status === 404) {
+
+                    // السياق لم يعد موجودًا على الخادم.
+
+                    enrollmentState.token = null;
+
+                    showEnrollmentStatus(
+                        "انتهت صلاحية عملية التسجيل أو لم يعد السياق موجودًا. ابدأ التسجيل من جديد.",
+                        "error"
+                    );
+
+                } else if (error.status === 409) {
+
+                    // قد تكون العملية في مرحلة الإنهاء.
+
+                    enrollmentState.finalizing = true;
+
+                    showEnrollmentStatus(
+                        "عملية التسجيل في مرحلة الإنهاء أو لا تقبل إطارات جديدة. لن يتم إرسال إطارات أخرى.",
+                        "warning"
+                    );
+
+                } else if (error.status === 403) {
+
+                    showEnrollmentStatus(
+                        "ليس لديك صلاحية متابعة عملية التسجيل. لم يتم تأكيد إلغاء السياق.",
+                        "error"
+                    );
+
+                } else {
+
+                    showEnrollmentStatus(
+                        error.message ||
+                        "حدث خطأ أثناء تسجيل البصمة. يمكنك محاولة إلغاء العملية.",
+                        "error"
+                    );
+
+                }
+
+                updateActionButtons();
+
+                return;
+
+            } finally {
+
+                if (
+                    enrollmentState.frameRequestPromise ===
+                    requestPromise
+                ) {
+
+                    enrollmentState.frameRequestPromise = null;
+
+                }
+
+            }
+
+            // لا نرسل إطارًا آخر إلا إذا كانت العملية ما زالت نشطة.
+
+            if (
+                enrollmentState.active &&
+                !enrollmentState.finalizing &&
+                !enrollmentState.cancelling
+            ) {
+
+                scheduleNextFrame();
+
+            }
+
+        }, 400);
+
+    }
+
+
+    // ----------------------------------------
+    // اكتمال التسجيل بنجاح
+    // ----------------------------------------
+
+    function handleEnrollmentCompleted() {
+
+        stopFrameLoop();
+
+        stopCamera();
+
+        enrollmentState.completed = true;
+
+        enrollmentState.finalizing = false;
+
+        enrollmentState.token = null;
+
+        const studentId = enrollmentState.studentId;
+
+        const badge = document.getElementById(
+            `face-status-${studentId}`
+        );
+
+        if (badge) {
+
+            badge.textContent = "بصمة مسجلة";
+
+            badge.classList.remove("face-missing");
+
+            badge.classList.add("face-registered");
+
+        }
+
+        const buttons = document.querySelectorAll(
+            `.enrollment-btn[data-student-id="${studentId}"]`
+        );
+
+        buttons.forEach(button => {
+
+            button.textContent = "إعادة تسجيل البصمة";
+
+        });
+
+        showEnrollmentStatus(
+            "تم تسجيل بصمة الطالب بنجاح. أصبحت البصمة محفوظة في قاعدة البيانات.",
+            "success"
+        );
+
+        updateActionButtons();
+
+    }
+
+
+    // ----------------------------------------
+    // إرسال طلب الإلغاء إلى الخادم
+    // ----------------------------------------
+
+    async function sendCancelRequest() {
+
+        if (
+            !enrollmentState.token ||
+            !enrollmentState.studentId
+        ) {
+
+            return;
+
+        }
+
+        const response = await fetch(
+            `/admin/students/${enrollmentState.studentId}/face-enrollment/cancel`,
+            {
+                method: "POST",
+
+                credentials: "same-origin",
+
+                headers: {
+                    "X-Context-Token": enrollmentState.token,
+                    "X-CSRFToken": CSRF_TOKEN
+                }
+            }
+        );
+
+        await readJsonResponse(response);
+
+    }
+
+
+    // ----------------------------------------
+    // إلغاء عملية التسجيل
+    // ----------------------------------------
+
+    async function cancelEnrollment() {
+
+        if (
+            !enrollmentState.studentId ||
+            enrollmentState.cancelling ||
+            enrollmentState.completed
+        ) {
+
+            return;
+
+        }
+
+        if (enrollmentState.starting) {
+
+            showEnrollmentStatus(
+                "انتظر حتى ينتهي طلب بدء التسجيل قبل الإلغاء.",
+                "warning"
+            );
+
+            return;
+
+        }
+
+        if (enrollmentState.finalizing) {
+
+            showEnrollmentStatus(
+                "التسجيل دخل مرحلة الإنهاء بالفعل، ولا يمكن إلغاؤه الآن.",
+                "warning"
+            );
+
+            return;
+
+        }
+
+        enrollmentState.cancelling = true;
+
+        cancelButton.disabled = true;
+
+        // إيقاف جدولة الإطارات الجديدة.
+
+        stopFrameLoop();
+
+        showEnrollmentStatus(
+            "جارٍ إيقاف معالجة الإطار الحالي..."
+        );
+
+        try {
+
+            // انتظار انتهاء الطلب الجاري قبل الإلغاء.
+
+            await waitForFrameRequest();
+
+            // قد يكون التسجيل اكتمل أثناء انتظار الطلب.
+
+            if (enrollmentState.completed) {
+
+                return;
+
+            }
+
+            if (enrollmentState.finalizing) {
+
+                showEnrollmentStatus(
+                    "دخل التسجيل مرحلة الإنهاء، لذلك لم يتم إرسال طلب إلغاء.",
+                    "warning"
+                );
+
+                return;
+
+            }
+
+            if (enrollmentState.token) {
+
+                showEnrollmentStatus(
+                    "جارٍ إلغاء عملية التسجيل على الخادم..."
+                );
+
+                await sendCancelRequest();
+
+                enrollmentState.token = null;
+
+            }
+
+            cleanupEnrollment();
+
+            showEnrollmentStatus(
+                "تم إلغاء عملية تسجيل البصمة بنجاح.",
+                "warning"
+            );
+
+        } catch (error) {
+
+            console.error(
+                "Cancel error:",
+                error
+            );
+
+            cleanupEnrollment();
+
+            showEnrollmentStatus(
+                error.message ||
+                "توقف تشغيل الكاميرا، لكن تعذر تأكيد إلغاء السياق على الخادم. يمكنك إعادة المحاولة.",
+                "error"
+            );
+
+        } finally {
+
+            enrollmentState.cancelling = false;
+
+            updateActionButtons();
+
+        }
+
+    }
+
+
+    // ----------------------------------------
+    // إغلاق نافذة التسجيل
+    // ----------------------------------------
+
+    async function closeEnrollmentModal() {
+
+        if (enrollmentState.studentId === null) {
+
+            modal.classList.remove("open");
+
+            return;
+
+        }
+
+        // منع الإغلاق أثناء إنشاء سياق التسجيل.
+
+        if (enrollmentState.starting) {
+
+            showEnrollmentStatus(
+                "انتظر حتى ينتهي بدء التسجيل قبل إغلاق النافذة.",
+                "warning"
+            );
+
+            return;
+
+        }
+
+        // منع الإغلاق أثناء معالجة إطار.
+
+        if (enrollmentState.requestInFlight) {
+
+            showEnrollmentStatus(
+                "انتظر حتى ينتهي طلب معالجة الإطار الحالي.",
+                "warning"
+            );
+
+            return;
+
+        }
+
+        // إذا كانت العملية نشطة، نلغيها أولًا.
+
+        if (enrollmentState.active) {
+
+            await cancelEnrollment();
+
+            return;
+
+        }
+
+        // لا نحاول إلغاء عملية دخلت مرحلة الإنهاء.
+
+        if (enrollmentState.finalizing) {
+
+            showEnrollmentStatus(
+                "عملية التسجيل في مرحلة الإنهاء. يمكنك إغلاق النافذة دون إرسال طلب إلغاء.",
+                "warning"
+            );
+
+            resetEnrollmentState();
+
+            modal.classList.remove("open");
+
+            return;
+
+        }
+
+        // إذا كان هناك سياق قائم، نحاول إلغاءه.
+
+        if (
+            enrollmentState.token &&
+            !enrollmentState.completed
+        ) {
+
+            try {
+
+                await sendCancelRequest();
+
+                enrollmentState.token = null;
+
+            } catch (error) {
+
+                console.error(
+                    "Cancel during close error:",
+                    error
+                );
+
+                showEnrollmentStatus(
+                    "تعذر تأكيد إلغاء السياق على الخادم. حاول إلغاء التسجيل مرة أخرى.",
+                    "error"
+                );
+
+                updateActionButtons();
+
+                return;
+
+            }
+
+        }
+
+        resetEnrollmentState();
+
+        modal.classList.remove("open");
+
+    }
+
+
+    // ----------------------------------------
+    // منع إغلاق النافذة بالنقر خارجها
+    // ----------------------------------------
+
+    modal.addEventListener("click", event => {
+
+        if (event.target === modal) {
+
+            closeEnrollmentModal();
+
+        }
+
+    });
+
+
+    // ----------------------------------------
+    // تنظيف الكاميرا عند مغادرة الصفحة
+    // ----------------------------------------
+
+    window.addEventListener("beforeunload", () => {
+
+        cleanupEnrollment();
+
+    });
+
+    window.addEventListener("pagehide", () => {
+
+        cleanupEnrollment();
+
+    });
 
 </script>
 

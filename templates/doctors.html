@@ -1,16 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Doctors Management</title>
+    <title>إدارة الدكاترة</title>
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
@@ -20,10 +16,7 @@
             color: #1e293b;
         }
 
-        .container {
-            max-width: 1100px;
-            margin: auto;
-        }
+        .container { max-width: 1100px; margin: auto; }
 
         .header {
             display: flex;
@@ -34,13 +27,8 @@
             margin-bottom: 25px;
         }
 
-        h1 {
-            margin: 0 0 8px;
-        }
-
-        .subtitle {
-            color: #64748b;
-        }
+        h1 { margin: 0 0 8px; }
+        .subtitle { color: #64748b; }
 
         .back-link {
             text-decoration: none;
@@ -55,13 +43,10 @@
             padding: 25px;
             border-radius: 14px;
             margin-bottom: 25px;
-            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+            box-shadow: 0 3px 12px rgba(0,0,0,.04);
         }
 
-        h2 {
-            margin-top: 0;
-            margin-bottom: 20px;
-        }
+        h2 { margin-top: 0; margin-bottom: 20px; }
 
         .form-grid {
             display: grid;
@@ -99,9 +84,7 @@
             padding: 12px 22px;
         }
 
-        .table-wrapper {
-            overflow-x: auto;
-        }
+        .table-wrapper { overflow-x: auto; }
 
         table {
             width: 100%;
@@ -111,14 +94,11 @@
 
         th, td {
             padding: 15px;
-            text-align: left;
+            text-align: right;
             border-bottom: 1px solid #e2e8f0;
         }
 
-        th {
-            background: #f8fafc;
-            color: #475569;
-        }
+        th { background: #f8fafc; color: #475569; }
 
         .badge {
             display: inline-block;
@@ -128,25 +108,11 @@
             font-weight: bold;
         }
 
-        .active {
-            background: #dcfce7;
-            color: #166534;
-        }
+        .active { background: #dcfce7; color: #166534; }
+        .inactive { background: #fee2e2; color: #991b1b; }
 
-        .inactive {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        .activate-btn {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .deactivate-btn {
-            background: #fee2e2;
-            color: #991b1b;
-        }
+        .activate-btn { background: #dcfce7; color: #166534; }
+        .deactivate-btn { background: #fee2e2; color: #991b1b; }
 
         .message {
             padding: 13px 16px;
@@ -154,225 +120,133 @@
             margin-bottom: 15px;
         }
 
-        .message.success {
-            background: #dcfce7;
-            color: #166534;
-        }
+        .message.success { background: #dcfce7; color: #166534; }
+        .message.error { background: #fee2e2; color: #991b1b; }
 
-        .message.error {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        .empty {
-            text-align: center;
-            color: #64748b;
-            padding: 25px;
-        }
+        .empty { text-align: center; color: #64748b; padding: 25px; }
 
         @media (max-width: 750px) {
-            body {
-                padding: 15px;
-            }
-
-            .form-grid {
-                grid-template-columns: 1fr;
-            }
+            body { padding: 15px; }
+            .form-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 
 <body>
-
 <main class="container">
 
     <header class="header">
         <div>
-            <h1>Doctors Management</h1>
-            <p class="subtitle">
-                Manage doctor accounts and access permissions.
-            </p>
+            <h1>إدارة الدكاترة</h1>
+            <p class="subtitle">إضافة حسابات الدكاترة وإدارة صلاحياتهم.</p>
         </div>
 
-        <a href="{{ url_for('admin_dashboard') }}" class="back-link">
-            Back to Dashboard
+        <a href="{{ url_for('dashboard.admin_dashboard') }}" class="back-link">
+            العودة إلى لوحة التحكم
         </a>
     </header>
 
-
-    <!-- Flash Messages -->
-
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
-            <div class="message {{ category }}">
-                {{ message }}
-            </div>
+            <div class="message {{ category }}">{{ message }}</div>
         {% endfor %}
     {% endwith %}
 
-
-    <!-- Add Doctor Form -->
-
     <section class="card">
+        <h2>إضافة دكتور جديد</h2>
 
-        <h2>Add New Doctor</h2>
-
-        <form method="POST" action="{{ url_for('manage_doctors') }}">
+        <form method="POST" action="{{ url_for('admin.manage_doctors') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <div class="form-grid">
-
                 <div>
-                    <label for="full_name">Full Name</label>
-                    <input
-                        type="text"
-                        id="full_name"
-                        name="full_name"
-                        maxlength="100"
-                        required
-                    >
+                    <label for="full_name">الاسم الكامل</label>
+                    <input type="text" id="full_name" name="full_name"
+                           maxlength="100" required>
                 </div>
 
                 <div>
-                    <label for="username">Username</label>
-                    <input
-                        type="text"
-                        id="username"
-                        name="username"
-                        minlength="3"
-                        maxlength="30"
-                        required
-                    >
+                    <label for="username">اسم المستخدم</label>
+                    <input type="text" id="username" name="username"
+                           minlength="3" maxlength="30" required>
                 </div>
 
                 <div>
-                    <label for="password">Password</label>
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        minlength="8"
-                        required
-                    >
+                    <label for="password">كلمة المرور</label>
+                    <input type="password" id="password" name="password"
+                           minlength="8" required>
                 </div>
-
             </div>
 
-            <button type="submit" class="submit-btn">
-                Create Doctor Account
-            </button>
-
+            <button type="submit" class="submit-btn">إنشاء حساب الدكتور</button>
         </form>
-
     </section>
 
-
-    <!-- Doctors Table -->
-
     <section class="card">
-
-        <h2>Registered Doctors</h2>
+        <h2>الدكاترة المسجلون</h2>
 
         <div class="table-wrapper">
-
             <table>
-
                 <thead>
                     <tr>
-                        <th>ID</th>
-                        <th>Full Name</th>
-                        <th>Username</th>
-                        <th>Account Status</th>
-                        <th>Action</th>
+                        <th>رقم</th>
+                        <th>الاسم الكامل</th>
+                        <th>اسم المستخدم</th>
+                        <th>حالة الحساب</th>
+                        <th>الإجراء</th>
                     </tr>
                 </thead>
 
                 <tbody>
-
                     {% for doctor in doctors %}
-
                     <tr>
-
                         <td>{{ doctor.id }}</td>
-
                         <td>{{ doctor.full_name }}</td>
-
                         <td>{{ doctor.username }}</td>
 
                         <td>
                             {% if doctor.is_active %}
-                                <span class="badge active">Active</span>
+                                <span class="badge active">نشط</span>
                             {% else %}
-                                <span class="badge inactive">Inactive</span>
+                                <span class="badge inactive">غير نشط</span>
                             {% endif %}
                         </td>
 
                         <td>
-
-                            <form
-                                method="POST"
-                                action="{{ url_for(
-                                    'change_doctor_status',
-                                    doctor_id=doctor.id
-                                ) }}"
-                            >
+                            <form method="POST"
+                                  action="{{ url_for(
+                                      'admin.change_doctor_status',
+                                      doctor_id=doctor.id
+                                  ) }}">
+                                <input type="hidden" name="csrf_token"
+                                       value="{{ csrf_token() }}">
 
                                 {% if doctor.is_active %}
-
-                                    <input
-                                        type="hidden"
-                                        name="is_active"
-                                        value="0"
-                                    >
-
-                                    <button
-                                        type="submit"
-                                        class="deactivate-btn"
-                                    >
-                                        Deactivate
+                                    <input type="hidden" name="is_active" value="0">
+                                    <button type="submit" class="deactivate-btn">
+                                        تعطيل الحساب
                                     </button>
-
                                 {% else %}
-
-                                    <input
-                                        type="hidden"
-                                        name="is_active"
-                                        value="1"
-                                    >
-
-                                    <button
-                                        type="submit"
-                                        class="activate-btn"
-                                    >
-                                        Activate
+                                    <input type="hidden" name="is_active" value="1">
+                                    <button type="submit" class="activate-btn">
+                                        تفعيل الحساب
                                     </button>
-
                                 {% endif %}
-
                             </form>
-
                         </td>
-
                     </tr>
-
                     {% else %}
-
                     <tr>
                         <td colspan="5" class="empty">
-                            No doctors registered yet.
+                            لا يوجد دكاترة مسجلون حتى الآن.
                         </td>
                     </tr>
-
                     {% endfor %}
-
                 </tbody>
-
             </table>
-
         </div>
-
     </section>
 
 </main>
-
 </body>
 </html>

@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة المواد</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .subtitle {
+            color: #64748b;
+        }
+
+        .back-link {
+            text-decoration: none;
+            color: white;
+            background: #334155;
+            padding: 11px 18px;
+            border-radius: 8px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .assignment-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 15px;
+            align-items: end;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            background: white;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 75px;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            border-radius: 7px;
+            padding: 10px 15px;
+            font-weight: bold;
+            font-family: inherit;
+        }
+
+        .submit-btn {
+            margin-top: 18px;
+            background: #2563eb;
+            color: white;
+            padding: 12px 22px;
+        }
+
+        .assign-btn {
+            background: #2563eb;
+            color: white;
+            height: 43px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th,
+        td {
+            padding: 14px;
+            text-align: right;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .inactive {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .current {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .historical {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .edit-btn {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .activate-btn {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .deactivate-btn,
+        .remove-btn {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .message {
+            padding: 13px 16px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .message.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .message.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .empty {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
+        .edit-form {
+            display: none;
+            margin-top: 12px;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+
+        .edit-form.open {
+            display: block;
+        }
+
+        .edit-form .form-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .edit-submit {
+            margin-top: 12px;
+            background: #2563eb;
+            color: white;
+        }
+
+        .section-note {
+            color: #64748b;
+            font-size: 14px;
+            margin-top: -10px;
+            margin-bottom: 20px;
+        }
+
+        .history-group {
+            margin-bottom: 30px;
+        }
+
+        .history-group:last-child {
+            margin-bottom: 0;
+        }
+
+        @media (max-width: 750px) {
+            body {
+                padding: 15px;
+            }
+
+            .form-grid,
+            .assignment-grid,
+            .edit-form .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .assign-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <header class="header">
+        <div>
+            <h1>إدارة المواد الدراسية</h1>
+            <p class="subtitle">
+                إضافة المواد وتعديلها وإدارة إسنادات الدكاترة.
+            </p>
+        </div>
+
+        <a href="{{ url_for('dashboard.admin_dashboard') }}"
+           class="back-link">
+            العودة إلى لوحة التحكم
+        </a>
+    </header>
+
+
+    <!-- رسائل النظام -->
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+
+    <!-- إضافة مادة -->
+
+    <section class="card">
+
+        <h2>إضافة مادة جديدة</h2>
+
+        <form method="POST"
+              action="{{ url_for('admin.manage_courses') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="form-grid">
+
+                <div>
+                    <label for="course_code">كود المادة</label>
+
+                    <input
+                        type="text"
+                        id="course_code"
+                        name="course_code"
+                        maxlength="30"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="course_name">اسم المادة</label>
+
+                    <input
+                        type="text"
+                        id="course_name"
+                        name="course_name"
+                        maxlength="100"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="description">وصف المادة</label>
+
+                    <input
+                        type="text"
+                        id="description"
+                        name="description"
+                        maxlength="500"
+                    >
+                </div>
+
+            </div>
+
+            <button type="submit" class="submit-btn">
+                إضافة المادة
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <!-- قائمة المواد -->
+
+    <section class="card">
+
+        <h2>المواد المسجلة</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>رقم</th>
+                        <th>كود المادة</th>
+                        <th>اسم المادة</th>
+                        <th>الوصف</th>
+                        <th>الحالة</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for course in courses %}
+
+                    <tr>
+
+                        <td>{{ course.id }}</td>
+
+                        <td>{{ course.course_code }}</td>
+
+                        <td>{{ course.course_name }}</td>
+
+                        <td>{{ course.description or "—" }}</td>
+
+                        <td>
+                            {% if course.is_active %}
+                                <span class="badge active">نشطة</span>
+                            {% else %}
+                                <span class="badge inactive">غير نشطة</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+
+                            <div class="actions">
+
+                                <button
+                                    type="button"
+                                    class="edit-btn"
+                                    onclick="toggleEdit({{ course.id }})"
+                                >
+                                    تعديل
+                                </button>
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for(
+                                        'admin.change_course_status',
+                                        course_id=course.id
+                                    ) }}"
+                                >
+
+                                    <input
+                                        type="hidden"
+                                        name="csrf_token"
+                                        value="{{ csrf_token() }}"
+                                    >
+
+                                    {% if course.is_active %}
+
+                                        <input
+                                            type="hidden"
+                                            name="is_active"
+                                            value="0"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="deactivate-btn"
+                                        >
+                                            تعطيل
+                                        </button>
+
+                                    {% else %}
+
+                                        <input
+                                            type="hidden"
+                                            name="is_active"
+                                            value="1"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="activate-btn"
+                                        >
+                                            تفعيل
+                                        </button>
+
+                                    {% endif %}
+
+                                </form>
+
+                            </div>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for(
+                                    'admin.edit_course',
+                                    course_id=course.id
+                                ) }}"
+                                class="edit-form"
+                                id="edit-{{ course.id }}"
+                            >
+
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="{{ csrf_token() }}"
+                                >
+
+                                <div class="form-grid">
+
+                                    <div>
+                                        <label>كود المادة</label>
+
+                                        <input
+                                            type="text"
+                                            name="course_code"
+                                            maxlength="30"
+                                            value="{{ course.course_code }}"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div>
+                                        <label>اسم المادة</label>
+
+                                        <input
+                                            type="text"
+                                            name="course_name"
+                                            maxlength="100"
+                                            value="{{ course.course_name }}"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div>
+                                        <label>وصف المادة</label>
+
+                                        <input
+                                            type="text"
+                                            name="description"
+                                            maxlength="500"
+                                            value="{{ course.description or '' }}"
+                                        >
+                                    </div>
+
+                                </div>
+
+                                <button type="submit" class="edit-submit">
+                                    حفظ التعديلات
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="6" class="empty">
+                            لا توجد مواد مسجلة حتى الآن.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+
+    <!-- إسناد مادة لدكتور -->
+
+    <section class="card">
+
+        <h2>إسناد مادة إلى دكتور</h2>
+
+        <p class="section-note">
+            يمكنك إسناد المواد النشطة إلى الدكاترة الذين لديهم حسابات نشطة.
+        </p>
+
+        <form
+            method="POST"
+            action="{{ url_for('admin.assign_course') }}"
+        >
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <div class="assignment-grid">
+
+                <div>
+                    <label for="doctor_id">اختيار الدكتور</label>
+
+                    <select id="doctor_id" name="doctor_id" required>
+
+                        <option value="">اختر الدكتور</option>
+
+                        {% for doctor in doctors %}
+
+                            {% if doctor.is_active %}
+
+                                <option value="{{ doctor.id }}">
+                                    {{ doctor.full_name }}
+                                </option>
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div>
+                    <label for="course_id">اختيار المادة</label>
+
+                    <select id="course_id" name="course_id" required>
+
+                        <option value="">اختر المادة</option>
+
+                        {% for course in courses %}
+
+                            {% if course.is_active %}
+
+                                <option value="{{ course.id }}">
+                                    {{ course.course_code }} -
+                                    {{ course.course_name }}
+                                </option>
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <button type="submit" class="assign-btn">
+                    إسناد المادة
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+
+    <!-- سجل إسنادات الدكاترة -->
+
+    <section class="card">
+
+        <h2>سجل إسنادات الدكاترة</h2>
+
+        <p class="section-note">
+            يعرض هذا القسم الإسنادات الحالية والسابقة دون حذف السجلات التاريخية.
+        </p>
+
+        {% for doctor in doctors %}
+
+            {% set assignments = assignments_by_doctor[doctor.id] %}
+
+            <div class="history-group">
+
+                <h3>
+                    {{ doctor.full_name }}
+
+                    {% if doctor.is_active %}
+                        <span class="badge active">حساب نشط</span>
+                    {% else %}
+                        <span class="badge inactive">حساب غير نشط</span>
+                    {% endif %}
+                </h3>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>كود المادة</th>
+                                <th>اسم المادة</th>
+                                <th>تاريخ الإسناد</th>
+                                <th>تاريخ السحب</th>
+                                <th>الحالة</th>
+                                <th>الإجراء</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for assignment in assignments %}
+
+                            <tr>
+
+                                <td>{{ assignment.course_code }}</td>
+
+                                <td>{{ assignment.course_name }}</td>
+
+                                <td>{{ assignment.assigned_at }}</td>
+
+                                <td>
+                                    {{ assignment.unassigned_at or "—" }}
+                                </td>
+
+                                <td>
+                                    {% if assignment.unassigned_at %}
+                                        <span class="badge historical">
+                                            إسناد سابق
+                                        </span>
+                                    {% else %}
+                                        <span class="badge current">
+                                            إسناد حالي
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+
+                                    {% if not assignment.unassigned_at %}
+
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for(
+                                                'admin.remove_course_assignment',
+                                                doctor_id=doctor.id,
+                                                course_id=assignment.course_id
+                                            ) }}"
+                                        >
+
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="{{ csrf_token() }}"
+                                            >
+
+                                            <button
+                                                type="submit"
+                                                class="remove-btn"
+                                                onclick="return confirm('هل تريد سحب هذا الإسناد؟')"
+                                            >
+                                                سحب الإسناد
+                                            </button>
+
+                                        </form>
+
+                                    {% else %}
+
+                                        —
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                            {% else %}
+
+                            <tr>
+                                <td colspan="6" class="empty">
+                                    لا توجد إسنادات مسجلة لهذا الدكتور.
+                                </td>
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <p class="empty">
+                لا توجد حسابات دكاترة مسجلة.
+            </p>
+
+        {% endfor %}
+
+    </section>
+
+</main>
+
+<script>
+    function toggleEdit(courseId) {
+        const form = document.getElementById("edit-" + courseId);
+        form.classList.toggle("open");
+    }
+</script>
+
+</body>
+</html>

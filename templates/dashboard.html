@@ -1,14 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>{{ dashboard_title }} | Smart Attendance</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+    <title>{{ dashboard_title }} | نظام الحضور الذكي</title>
 
     <style>
         * {
@@ -18,8 +15,7 @@
         body {
             margin: 0;
             background: #f4f7fb;
-            font-family: -apple-system, BlinkMacSystemFont,
-                         "Segoe UI", sans-serif;
+            font-family: Tahoma, Arial, sans-serif;
             color: #1e293b;
         }
 
@@ -29,10 +25,11 @@
         }
 
         .sidebar {
-            width: 250px;
+            width: 260px;
+            flex-shrink: 0;
             background: #172554;
             color: white;
-            padding: 30px 20px;
+            padding: 30px 18px;
             display: flex;
             flex-direction: column;
         }
@@ -41,20 +38,19 @@
             font-size: 21px;
             font-weight: 700;
             margin-bottom: 45px;
+            line-height: 1.7;
         }
 
         .brand span {
             display: block;
             color: #93c5fd;
             font-size: 13px;
-            margin-top: 6px;
             font-weight: 400;
         }
 
         .nav-label {
             color: #94a3b8;
             font-size: 12px;
-            text-transform: uppercase;
             margin-bottom: 15px;
         }
 
@@ -65,6 +61,13 @@
             border-radius: 9px;
             color: #dbeafe;
             text-decoration: none;
+            transition: 0.2s;
+            font-size: 14px;
+        }
+
+        .nav-item:hover {
+            background: #1e40af;
+            color: white;
         }
 
         .nav-item.active {
@@ -73,10 +76,17 @@
         }
 
         .logout {
+            width: 100%;
             margin-top: auto;
             color: #fecaca;
-            text-decoration: none;
             padding: 13px 15px;
+            text-align: right;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        .logout:hover {
+            color: white;
         }
 
         .main {
@@ -100,7 +110,7 @@
 
         .topbar p {
             color: #64748b;
-            margin: 8px 0 0;
+            margin: 10px 0 0;
         }
 
         .user-badge {
@@ -156,7 +166,58 @@
 
         .welcome-card p {
             color: #64748b;
+            line-height: 1.9;
+        }
+
+        .management-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-top: 25px;
+        }
+
+        .management-card {
+            display: block;
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            border: 1px solid #e8edf5;
+            text-decoration: none;
+            color: #1e293b;
+            transition: 0.2s;
+        }
+
+        .management-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 18px rgba(15, 23, 42, 0.08);
+            border-color: #93c5fd;
+        }
+
+        .management-card h3 {
+            margin: 0 0 10px;
+            color: #1d4ed8;
+            font-size: 17px;
+        }
+
+        .management-card p {
+            margin: 0;
+            color: #64748b;
             line-height: 1.7;
+            font-size: 13px;
+        }
+
+        .course-code {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .empty-state {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            color: #64748b;
+            line-height: 1.8;
         }
 
         @media (max-width: 900px) {
@@ -187,7 +248,8 @@
                 padding: 22px 16px;
             }
 
-            .stats-grid {
+            .stats-grid,
+            .management-grid {
                 grid-template-columns: 1fr;
             }
 
@@ -206,40 +268,58 @@
     <aside class="sidebar">
 
         <div class="brand">
-            Smart Attendance
-            <span>Face Recognition System</span>
+            نظام الحضور الذكي
+            <span>التعرف على الوجوه</span>
         </div>
 
-        <div class="nav-label">Main Menu</div>
+        <div class="nav-label">القائمة الرئيسية</div>
 
-        <a href="{{ url_for('dashboard') }}"
+        <a href="{{ url_for('dashboard.dashboard') }}"
            class="nav-item active">
-            Overview
+            لوحة التحكم
         </a>
 
         {% if user["role"] == "admin" %}
 
-            <a href="{{ url_for('manage_doctors') }}"
-            class="nav-item">
-            Doctors Management
+            <div class="nav-label">إدارة النظام</div>
+
+            <a href="{{ url_for('admin.manage_doctors') }}"
+               class="nav-item">
+                إدارة الدكاترة
             </a>
 
-            <a href="{{ url_for('manage_students') }}"
-            class="nav-item">
-            Students Management
+            <a href="{{ url_for('admin.manage_students') }}"
+               class="nav-item">
+                إدارة الطلاب
+            </a>
+
+            <a href="{{ url_for('admin.manage_courses') }}"
+               class="nav-item">
+                إدارة المواد الدراسية
+            </a>
+
+            <a href="{{ url_for('admin.manage_enrollments') }}"
+               class="nav-item">
+                تسجيل الطلاب في المواد
             </a>
 
         {% endif %}
 
-        <a href="#"
-           class="nav-item"
-           aria-disabled="true">
-            Attendance
-        </a>
+        <form method="POST"
+              action="{{ url_for('auth.logout') }}"
+              style="margin-top: auto;">
 
-        <a href="{{ url_for('logout') }}" class="logout">
-            Logout
-        </a>
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit"
+                    class="logout"
+                    style="background: none; border: none; cursor: pointer;">
+                تسجيل الخروج
+            </button>
+
+        </form>
 
     </aside>
 
@@ -250,13 +330,21 @@
 
             <div>
                 <h1>{{ dashboard_title }}</h1>
-                <p>Welcome back, {{ user["full_name"] }}</p>
+                <p>
+                    مرحبًا، {{ user["full_name"] }}
+                </p>
             </div>
 
             <div class="user-badge">
-                {{ user["role"] | title }}
-                ·
-                {{ user["username"] }}
+
+                {% if user["role"] == "admin" %}
+                    مسؤول النظام
+                {% else %}
+                    دكتور
+                {% endif %}
+
+                · {{ user["username"] }}
+
             </div>
 
         </header>
@@ -264,40 +352,42 @@
 
         {% if user["role"] == "admin" %}
 
-            <h2 class="section-title">System Overview</h2>
+            <h2 class="section-title">
+                نظرة عامة على النظام
+            </h2>
 
             <section class="stats-grid">
 
                 <div class="stat-card">
-                    <div class="stat-label">Active Students</div>
+                    <div class="stat-label">إجمالي الطلاب النشطين</div>
                     <div class="stat-value">
                         {{ stats["total_students"] }}
                     </div>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-label">Active Doctors</div>
+                    <div class="stat-label">إجمالي الدكاترة النشطين</div>
                     <div class="stat-value">
                         {{ stats["total_doctors"] }}
                     </div>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-label">Active Courses</div>
+                    <div class="stat-label">المواد الدراسية النشطة</div>
                     <div class="stat-value">
                         {{ stats["total_courses"] }}
                     </div>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-label">Total Sessions</div>
+                    <div class="stat-label">إجمالي جلسات الحضور</div>
                     <div class="stat-value">
                         {{ stats["total_sessions"] }}
                     </div>
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-label">Open Sessions</div>
+                    <div class="stat-label">الجلسات المفتوحة حاليًا</div>
                     <div class="stat-value">
                         {{ stats["open_sessions"] }}
                     </div>
@@ -306,24 +396,116 @@
             </section>
 
             <section class="welcome-card">
-                <h2>Administrator Control Panel</h2>
+
+                <h2>إدارة النظام</h2>
+
                 <p>
-                    Manage doctors, students, courses and academic
-                    assignments from one central dashboard.
-                    Management features will be added in the next stage.
+                    من خلال لوحة التحكم يمكنك إدارة حسابات الدكاترة،
+                    وبيانات الطلاب، والمواد الدراسية، وتسجيل الطلاب
+                    في المواد ومتابعة بيانات النظام.
                 </p>
+
+                <div class="management-grid">
+
+                    <a href="{{ url_for('admin.manage_doctors') }}"
+                       class="management-card">
+
+                        <h3>إدارة الدكاترة</h3>
+
+                        <p>
+                            إضافة حسابات الدكاترة وتعديل حالتها
+                            ومتابعة حساباتهم.
+                        </p>
+
+                    </a>
+
+                    <a href="{{ url_for('admin.manage_students') }}"
+                       class="management-card">
+
+                        <h3>إدارة الطلاب</h3>
+
+                        <p>
+                            إضافة الطلاب وتعديل بياناتهم
+                            وتفعيل أو تعطيل حساباتهم.
+                        </p>
+
+                    </a>
+
+                    <a href="{{ url_for('admin.manage_courses') }}"
+                       class="management-card">
+
+                        <h3>إدارة المواد الدراسية</h3>
+
+                        <p>
+                            إضافة المواد وتعديل بياناتها
+                            وإسناد المواد إلى الدكاترة.
+                        </p>
+
+                    </a>
+
+                    <a href="{{ url_for('admin.manage_enrollments') }}"
+                       class="management-card">
+
+                        <h3>تسجيل الطلاب في المواد</h3>
+
+                        <p>
+                            تسجيل الطلاب في المواد الدراسية
+                            ومراجعة سجل التسجيلات التاريخي.
+                        </p>
+
+                    </a>
+
+                </div>
+
             </section>
+
 
         {% elif user["role"] == "doctor" %}
 
-            <section class="welcome-card">
-                <h2>Doctor Workspace</h2>
-                <p>
-                    Welcome to your attendance workspace.
-                    Your assigned courses, attendance sessions
-                    and student records will appear here.
-                </p>
-            </section>
+            <h2 class="section-title">
+                المواد الدراسية المسندة إليك
+            </h2>
+
+            {% if courses %}
+
+                <section class="stats-grid">
+
+            {% for course in courses %}
+
+                <a href="{{ url_for('doctor.doctor_course', course_id=course['id']) }}"
+                   class="stat-card"
+                   style="text-decoration: none; color: inherit; cursor: pointer;">
+
+                    <div class="course-code">
+                        {{ course["course_code"] }}
+                    </div>
+
+                    <div class="stat-value" style="font-size: 21px;">
+                        {{ course["course_name"] }}
+                    </div>
+
+                    <div style="margin-top: 12px; color: #2563eb; font-size: 14px;">
+                   عرض المادة والجلسات ←
+                    </div>
+
+                </a>
+
+            {% endfor %}
+
+                </section>
+
+            {% else %}
+
+                <section class="empty-state">
+
+                    <h3>مرحبًا بك</h3>
+
+                    لا توجد مواد دراسية مسندة إلى حسابك حاليًا.
+                    يرجى التواصل مع مسؤول النظام.
+
+                </section>
+
+            {% endif %}
 
         {% endif %}
 
